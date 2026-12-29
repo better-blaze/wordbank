@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>word bank</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="offline-banner" hidden>인터넷 연결이 끊겼어요. 다시 연결하는 중...</div>
+
+  <!-- 첫 화면 -->
+  <main id="view-home" class="view">
+    <h1 class="logo">word bank</h1>
+    <p class="subtitle">모둠 대항 영어 단어 게임</p>
+    <div class="home-cards">
+      <form id="form-join" class="panel" autocomplete="off">
+        <h2>모둠 들어가기</h2>
+        <label for="join-code">방번호 (숫자 4자리)</label>
+        <input id="join-code" class="code-input" inputmode="numeric" placeholder="0000">
+        <button class="btn btn-main">들어가기</button>
+      </form>
+      <form id="form-create" class="panel" autocomplete="off">
+        <h2>방 만들기 <small>선생님</small></h2>
+        <label for="create-code">사용할 방번호 (숫자 4자리)</label>
+        <input id="create-code" class="code-input" inputmode="numeric" placeholder="0000">
+        <button class="btn btn-dark">방 만들기</button>
+        <div id="my-rooms"></div>
+      </form>
+    </div>
+  </main>
+
+  <!-- 교사 화면 -->
+  <main id="view-teacher" class="view">
+    <header class="top-bar">
+      <div>방번호 <strong id="teacher-code" class="big-code"></strong></div>
+      <button id="btn-teacher-exit" class="btn btn-light btn-small">첫 화면으로</button>
+    </header>
+    <p id="teacher-status" class="status" aria-live="polite">불러오는 중...</p>
+    <!-- 문제 진행 (게임 시작 후 보임) -->
+    <section id="round-panel" class="panel" hidden>
+      <div class="round-head">
+        <span id="round-number"></span>
+        <strong id="round-timer" class="timer"></strong>
+      </div>
+      <h2 id="round-topic"></h2>
+      <p id="round-guide"></p>
+      <div class="round-buttons">
+        <button id="btn-ask" class="btn btn-main">문제내기</button>
+        <button id="btn-add-time" class="btn btn-light">+10초</button>
+        <button id="btn-close" class="btn btn-dark">마감</button>
+        <button id="btn-next" class="btn btn-main">다음문제</button>
+        <button id="btn-instant" class="btn btn-light">즉석문제</button>
+      </div>
+      <button id="btn-judge" class="btn btn-big btn-judge" hidden>⭐ 판정</button>
+    </section>
+    <div id="teacher-groups" class="teacher-groups"></div>
+    <div class="actions">
+      <button id="btn-start" class="btn btn-main btn-big" disabled>게임 시작</button>
+      <button id="btn-open-board" class="btn btn-dark btn-big" hidden>대시보드 열기</button>
+    </div>
+    <section id="settings-panel" class="panel settings">
+      <div>
+        <h2>문제 엑셀 올리기</h2>
+        <p>첫 줄에 <b>문제번호</b>, <b>질문</b>을 적고 둘째 줄부터 한 줄에 한 문제씩 적어요.</p>
+        <label id="excel-label" class="btn btn-light file-button">엑셀 파일 고르기
+          <input id="excel-input" type="file" accept=".xlsx">
+        </label>
+        <p id="excel-status" aria-live="polite"></p>
+      </div>
+      <div>
+        <h2>시간 설정 <small>(초)</small></h2>
+        <label class="time-row"><span>단어 모으기</span>
+          <input data-time="answerSeconds" class="seconds-input" type="number" min="10" max="900" step="10"></label>
+        <label class="time-row"><span>출제 모둠 선택</span>
+          <input data-time="chooseSeconds" class="seconds-input" type="number" min="3" max="120"></label>
+        <label class="time-row"><span>다른 모둠 대응</span>
+          <input data-time="respondSeconds" class="seconds-input" type="number" min="3" max="120"></label>
+        <p>단어 모으기는 다음 문제부터, 나머지는 다음 출제부터 적용돼요.</p>
+      </div>
+    </section>
+    <button id="btn-end" class="btn btn-light btn-end" hidden>게임 종료</button>
+  </main>
+
+  <!-- 모둠 번호 고르기 -->
+  <main id="view-picker" class="view">
+    <header class="top-bar">
+      <div>방번호 <strong id="picker-code"></strong></div>
+      <button id="btn-picker-back" class="btn btn-light btn-small">뒤로</button>
+    </header>
+    <h1 id="picker-guide">불러오는 중...</h1>
+    <div id="picker-buttons" class="picker-buttons"></div>
+  </main>
+
+  <!-- 모둠 화면 -->
+  <main id="view-group" class="view">
+    <header class="top-bar">
+      <div>방번호 <strong id="group-code"></strong></div>
+      <button id="btn-change-number" class="btn btn-light btn-small" hidden>번호 바꾸기</button>
+    </header>
+    <!-- 기다리는 화면 -->
+    <section id="group-wait">
+      <div id="group-badge" class="group-badge">
+        <span id="group-emoji">🙌</span>
+        <strong id="group-name"></strong>
+      </div>
+      <p id="group-message" class="status" aria-live="polite"></p>
+    </section>
+    <!-- 3초 카운트다운 -->
+    <section id="group-countdown" hidden></section>
+    <!-- 단어 모으기 -->
+    <section id="group-collect" hidden>
+      <div class="collect-head">
+        <h1 id="collect-topic"></h1>
+        <strong id="collect-timer" class="timer"></strong>
+      </div>
+      <p id="turn-banner" class="turn-banner" aria-live="polite" hidden></p>
+      <div id="card-box" hidden>
+        <button id="card-super" class="item-card super"><strong>⚡ 슈퍼카드</strong><span>모든 모둠을 공격!</span></button>
+        <button id="card-solo" class="item-card solo"><strong>⭐ 솔로카드</strong><span>아무도 대응 못 하면 2점!</span></button>
+      </div>
+      <p id="word-count"></p>
+      <div id="word-list"></div>
+      <!-- 맞춤법 도움(자동 수정, 빨간 줄)은 꺼 둠 -->
+      <form id="word-form" autocomplete="off">
+        <input id="word-input" lang="en" maxlength="30" placeholder="영어 단어를 적고 엔터"
+          aria-label="영어 단어" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+        <button class="btn btn-main">등록</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- 대시보드 -->
+  <main id="view-board" class="view">
+    <p id="board-waiting">불러오는 중...</p>
+    <header id="board-round" hidden>
+      <h1 id="board-topic"></h1>
+      <button id="btn-end-response" class="btn btn-dark" hidden>끝</button>
+      <strong id="board-timer" class="timer"></strong>
+    </header>
+    <div id="board-grid" hidden></div>
+    <section id="board-ranking" hidden>
+      <h1>🏆 최종 순위</h1>
+      <ol id="ranking-list"></ol>
+    </section>
+    <div id="board-menu" hidden></div>
+    <div id="effect-layer" aria-hidden="true"></div>
+  </main>
+
+  <dialog id="choice-dialog">
+    <p id="choice-message"></p>
+    <div id="choice-buttons"></div>
+  </dialog>
+  <dialog id="instant-dialog">
+    <form id="instant-form" class="dialog-form" autocomplete="off">
+      <label for="instant-input">즉석문제 주제</label>
+      <input id="instant-input" class="dialog-input" maxlength="60" placeholder="예: 교실에 있는 물건">
+      <button class="btn btn-main">바로 문제내기</button>
+      <button id="btn-instant-cancel" type="button" class="btn btn-light">취소</button>
+    </form>
+  </dialog>
+  <dialog id="word-dialog">
+    <form id="word-edit-form" class="dialog-form" autocomplete="off">
+      <label for="word-edit-input">단어 고치기</label>
+      <input id="word-edit-input" class="dialog-input" lang="en" maxlength="30" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <p id="word-edit-guide" role="alert"></p>
+      <button class="btn btn-main">고치기</button>
+      <button id="btn-word-delete" type="button" class="btn btn-danger">지우기</button>
+      <button id="btn-word-cancel" type="button" class="btn btn-light">취소</button>
+    </form>
+  </dialog>
+  <div id="toast" role="status"></div>
+
+  <!-- Firebase (quiz-battle-card와 같은 버전) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "firebase/app": "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js",
+      "firebase/database": "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js"
+    }
+  }
+  </script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
