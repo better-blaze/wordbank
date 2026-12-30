@@ -13,6 +13,7 @@ import {
   getWordState, getReadyIds, getLastGroup,
   secondsUntil, formatPhaseTime, isUrgent
 } from './round.js';
+import { prepareSound, playSound } from './sound.js';
 import { loadMyRooms } from './storage.js';
 import { $, showView, showToast, showError, fitOneLine } from './ui.js';
 
@@ -32,6 +33,7 @@ export function enterBoard(code) {
 
   document.title = 'word bank 대시보드';
   showView('view-board');
+  prepareSound();
 
   const isOwner = () => !!meta && loadMyRooms()[code] === meta.roomId;
   // 차례를 고를 수 있는 때에, 단어가 남은 모둠이 하나뿐이면 그 번호 (아니면 null)
@@ -259,6 +261,7 @@ export function enterBoard(code) {
     hitGroups = new Set();
     superAttack(word, targets.map(n => cells[n].box), i => {
       if (round?.turn?.id !== turnId) return;
+      playSound('hit'); // 팅!
       hitGroups?.add(targets[i]);
       updateCell(targets[i]); // 부딪힌 단어가 쓰러짐
     }).catch(console.error);
@@ -295,8 +298,14 @@ export function enterBoard(code) {
       closeMenu();
       if (justEnded && round.turn.card === CARD.SUPER) startAttack();
       render();
-      if (justJudged && solo === SOLO.SUCCESS) celebrate(cells[round.turn.group].box);
-      if (justJudged && solo === SOLO.FAIL)    showSad(cells[round.turn.group].box);
+      if (justJudged && solo === SOLO.SUCCESS) {
+        celebrate(cells[round.turn.group].box);
+        playSound('success');
+      }
+      if (justJudged && solo === SOLO.FAIL) {
+        showSad(cells[round.turn.group].box);
+        playSound('fail');
+      }
     }
     const show = meta?.status === STATUS.PLAYING && phase !== PHASE.READY;
     $('board-round').hidden = !show;
@@ -335,6 +344,7 @@ export function enterBoard(code) {
       closeMenu();
       clearEffects();
       launchConfetti($('ranking-list'));
+      playSound('finale');
     }
   }, showError);
   Room.watchSettings(code, value => { times = getTimes(value); }, showError);
